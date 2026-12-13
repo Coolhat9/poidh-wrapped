@@ -31,4 +31,4 @@ Push these files to the root of a repo, then Settings > Pages > Deploy from a br
 If your URL differs from `coolhat9.github.io/poidh-wrapped`, update the `og:` tags and source link in `index.html`.
 Set `BOUNTY_URL` in `app.js` to the bounty's page.
 
-MIT licensed. Fonts: Pixeloid Sans by GGBotNet and Geist Mono by Vercel, both under the SIL Open Font License 1.1.
+MIT licensed. Font: Geist Mono by Vercel, under the SIL Open Font License 1.1.

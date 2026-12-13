@@ -1,8 +1,6 @@
-import { CHAINS, decodeLog, buildWrap, applyAmounts, buildGlobal, fmtEth, monthName, bountyUrl } from './core.js';
+import { CHAINS, decodeLog, buildWrap, applyAmounts, buildGlobal, fmtEth, monthName } from './core.js';
 
-// Paste this bounty's poidh.xyz URL here. Left empty, the app looks it up by title.
-const BOUNTY_URL = '';
-const BOUNTY_TITLE = 'poidh wrapped';
+const BUILD = 'v4';
 
 const $ = (s) => document.querySelector(s);
 const SITE = location.origin + location.pathname;
@@ -86,7 +84,7 @@ async function resolve(input) {
 const accounts = new Map();
 function accountOf(address) {
   if (!accounts.has(address)) {
-    accounts.set(address, getJson(`https://poidh.xyz/account/${address}/data`, 2, 40000).catch((e) => {
+    accounts.set(address, getJson(`https://poidh.xyz/account/${address}/data`, 2, 90000).catch((e) => {
       accounts.delete(address);
       throw new Error(`poidh didn't answer (${e.message}). Try again in a minute.`);
     }));
@@ -158,15 +156,15 @@ function fit(ctx, text, max) {
 function drawCard(w, W, H) {
   const c = el('canvas', { width: W, height: H });
   const x = c.getContext('2d');
-  const px = (s) => { x.font = `${s}px Pixel, monospace`; };
+  const px = (s) => { x.font = `700 ${Math.round(s * 0.82)}px Mono, monospace`; };
   const mono = (s, weight = 400) => { x.font = `${weight} ${s}px Mono, monospace`; };
   const box = (bx, by, bw, bh, fill, stroke) => {
-    x.fillStyle = '#00000059'; x.beginPath(); x.roundRect(bx + 8, by + 8, bw, bh, 20); x.fill();
+    x.fillStyle = '#00000040'; x.beginPath(); x.roundRect(bx + 8, by + 8, bw, bh, 20); x.fill();
     x.fillStyle = fill; x.beginPath(); x.roundRect(bx, by, bw, bh, 20); x.fill();
     x.strokeStyle = stroke; x.lineWidth = 3; x.stroke();
   };
-  x.fillStyle = '#0D1B2E'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#D1ECFF0f';
+  x.fillStyle = '#07140D'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#72D6880a';
   for (let i = 0; i < W; i += 40) x.fillRect(i, 0, 1, H);
   for (let i = 0; i < H; i += 40) x.fillRect(0, i, W, 1);
 
@@ -174,13 +172,13 @@ function drawCard(w, W, H) {
   const left = W - P * 2 - (side ? side + 48 : 0);
   x.fillStyle = '#fff'; px(45); x.fillText('poidh wrapped', P, P + 30);
   const tw = x.measureText('poidh wrapped ').width;
-  x.fillStyle = '#F15E5F'; x.fillText('2026', P + tw, P + 30);
+  x.fillStyle = '#72D688'; x.fillText('2026', P + tw, P + 30);
   x.fillStyle = '#fff'; px(H >= 850 ? 108 : 90); x.fillText(fit(x, w.name, left), P, H * 0.25);
   mono(28, 700);
   const tag = fit(x, w.persona[0], left - 40), tagW = x.measureText(tag).width;
-  x.fillStyle = '#FFF7E8'; x.beginPath(); x.roundRect(P, H * 0.285, tagW + 40, 48, 24); x.fill();
-  x.fillStyle = '#0D1B2E'; x.fillText(tag, P + 20, H * 0.285 + 34);
-  x.fillStyle = '#8FB3D9'; mono(23); x.fillText(fit(x, w.persona[1], left), P, H * 0.285 + 90);
+  x.fillStyle = '#DDEBDD'; x.beginPath(); x.roundRect(P, H * 0.285, tagW + 40, 48, 24); x.fill();
+  x.fillStyle = '#07140D'; x.fillText(tag, P + 20, H * 0.285 + 34);
+  x.fillStyle = '#8AA291'; mono(23); x.fillText(fit(x, w.persona[1], left), P, H * 0.285 + 90);
 
   const stats = [
     ['bounties posted', w.created.length], ['bounties funded', w.funded.length], ['ETH put in', fmtEth(w.contributed)],
@@ -189,9 +187,9 @@ function drawCard(w, W, H) {
   const top = H * 0.48, gap = 20, cw = (left - gap * 2) / 3, ch = (H - top - 100 - gap) / 2;
   stats.forEach(([label, val], i) => {
     const sx = P + (i % 3) * (cw + gap), sy = top + Math.floor(i / 3) * (ch + gap);
-    box(sx, sy, cw, ch, i === 5 ? '#F15E5F' : '#132B47', '#D1ECFF');
-    x.fillStyle = '#fff'; px(72); x.fillText(fit(x, String(val), cw - 36), sx + 20, sy + ch * 0.58);
-    x.fillStyle = '#D1ECFF'; mono(19); x.fillText(fit(x, label, cw - 36), sx + 20, sy + ch - 22);
+    box(sx, sy, cw, ch, i === 5 ? '#72D688' : '#11261A', '#2C4A38');
+    x.fillStyle = i === 5 ? '#07140D' : '#DDEBDD'; px(72); x.fillText(fit(x, String(val), cw - 36), sx + 20, sy + ch * 0.58);
+    x.fillStyle = i === 5 ? '#07140D' : '#8AA291'; mono(19); x.fillText(fit(x, label, cw - 36), sx + 20, sy + ch - 22);
   });
 
   if (w.image) {
@@ -200,20 +198,20 @@ function drawCard(w, W, H) {
     x.save();
     x.translate(W - P - pw / 2, H / 2 - 20); x.rotate(0.035);
     x.fillStyle = '#00000066'; x.fillRect(-pw / 2 + 12, -ph / 2 + 12, pw, ph);
-    x.fillStyle = '#FFF7E8'; x.fillRect(-pw / 2, -ph / 2, pw, ph);
+    x.fillStyle = '#DDEBDD'; x.fillRect(-pw / 2, -ph / 2, pw, ph);
     const iw = pw - 36, ih = ph - 130, ix = -pw / 2 + 18, iy = -ph / 2 + 18;
     x.save(); x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
     const s = Math.max(iw / img.width, ih / img.height);
     x.drawImage(img, ix + (iw - img.width * s) / 2, iy + (ih - img.height * s) / 2, img.width * s, img.height * s);
     x.restore();
-    x.fillStyle = '#F15E5F'; mono(17, 700); x.fillText(item.wonAt ? 'BEST WINNING PROOF' : 'PROOF OF THE YEAR', ix, iy + ih + 38);
-    x.fillStyle = '#0D1B2E'; mono(22, 700); x.fillText(fit(x, item.title || '', iw), ix, iy + ih + 74);
+    x.fillStyle = '#1D6B3A'; mono(17, 700); x.fillText(item.wonAt ? 'BEST WINNING PROOF' : 'PROOF OF THE YEAR', ix, iy + ih + 38);
+    x.fillStyle = '#07140D'; mono(22, 700); x.fillText(fit(x, item.title || '', iw), ix, iy + ih + 74);
     x.restore();
   }
-  x.fillStyle = '#D1ECFF'; mono(21);
+  x.fillStyle = '#8AA291'; mono(21);
   const extra = [w.busiest && `busiest: ${w.busiest.month}`, w.favorite && `favorite: ${w.favorite}`].filter(Boolean).join('  /  ');
   x.fillText(fit(x, extra || "pics or it didn't happen", W * 0.55), P, H - 36);
-  x.textAlign = 'right'; x.fillStyle = '#8FB3D9'; mono(19);
+  x.textAlign = 'right'; x.fillStyle = '#8AA291'; mono(19);
   x.fillText(fit(x, SITE.replace(/^https?:\/\//, ''), W * 0.38), W - P, H - 36);
   return c;
 }
@@ -263,9 +261,9 @@ function cardPanel(w) {
     } }, 'Share image'),
     link(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, 'Post on X →'),
     link(`https://farcaster.xyz/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(url)}`, 'Cast it →'));
-  // Draw at once, then redraw when Inter has arrived.
+  // Draw at once, then redraw when the font has arrived.
   show('X (16:9)');
-  Promise.all(['40px Pixel', '20px Mono', '700 20px Mono'].map((f) => document.fonts.load(f))).then(() => show('X (16:9)')).catch(() => {});
+  Promise.all(['20px Mono', '700 20px Mono'].map((f) => document.fonts.load(f))).then(() => show('X (16:9)')).catch(() => {});
   return block(heading('Post the', 'proof'), el('div', { class: 'box share' }, tabs, holder, actions, msg,
     el('p', { class: 'note' }, 'Post links open with your wrap. Attach the saved image so it shows in the post.')));
 }
@@ -375,16 +373,24 @@ async function run(fn) {
   const id = ++job, out = $('#out'), status = $('#status');
   out.replaceChildren();
   document.body.classList.add('has-results');
-  status.textContent = 'Reading poidh and the chain…';
+  const t0 = Date.now();
+  const tick = () => {
+    const s = Math.round((Date.now() - t0) / 1000);
+    status.textContent = `Reading poidh… ${s}s. Busy wallets send a lot of data, so this can take a minute or two.`;
+  };
+  tick();
+  const timer = setInterval(() => (id === job ? tick() : clearInterval(timer)), 1000);
   status.scrollIntoView({ behavior: 'smooth' });
   try {
     const view = await fn();
     if (id !== job) return;
+    clearInterval(timer);
     out.replaceChildren(view);
     status.textContent = '';
     status.scrollIntoView({ behavior: 'smooth' });
   } catch (e) {
     if (id !== job) return;
+    clearInterval(timer);
     document.body.classList.remove('has-results');
     status.textContent = e.message || 'Something went wrong.';
     status.scrollIntoView({ behavior: 'smooth' });
@@ -393,6 +399,7 @@ async function run(fn) {
 function wrapFor(a, b) {
   const p = new URLSearchParams({ w: a, ...(b ? { vs: b } : {}) });
   history.replaceState(null, '', `?${p}`);
+  for (const c of document.querySelectorAll('.player')) c.classList.toggle('on', !b && c.dataset.address === a.toLowerCase());
   run(async () => {
     if (!b) return wrapView(await loadWrap(a));
     const [x, y] = await Promise.all([loadWrap(a), loadWrap(b)]);
@@ -412,17 +419,6 @@ $('#all').addEventListener('click', () => {
     return globalView(buildGlobal(events), missing);
   });
 });
-
-async function bountyLink() {
-  let url = BOUNTY_URL;
-  if (!url) {
-    const j = await getJson('https://poidh.xyz/bounties/data?limit=100', 1).catch(() => null);
-    const b = j?.items?.find((x) => x.title?.toLowerCase().includes(BOUNTY_TITLE) && CHAINS[x.chainId]);
-    if (b) url = bountyUrl(b.chainId, b.id);
-  }
-  if (url) $('#bounty').href = url;
-}
-bountyLink();
 
 const BOT = '0x4200ac338555e25b20c8fe82ac02a5c8d4e5a5b4';
 const isKenny = (a) => /^0x10fc964e[0-9a-f]{28}96a8$/i.test(a || '');
@@ -448,14 +444,22 @@ async function player(id, address) {
     return;
   }
   card.disabled = false;
+  card.dataset.address = address;
+  card.classList.toggle('on', new URLSearchParams(location.search).get('w')?.toLowerCase() === address);
   card.onclick = () => { $('#a').value = address; $('#b').value = ''; wrapFor(address, ''); };
-  nums.textContent = 'loading…';
+  const t0 = Date.now();
+  const tick = () => { nums.textContent = `loading stats… ${Math.round((Date.now() - t0) / 1000)}s`; };
+  tick();
+  const timer = setInterval(tick, 1000);
   try {
     const w = buildWrap(address, await accountOf(address), [], new Set());
+    clearInterval(timer);
     nums.replaceChildren(...[['posted', w.created.length], ['claims', w.submitted.length], ['ETH in', fmtEth(w.contributed)]]
       .map(([l, v]) => el('span', {}, l, el('b', {}, String(v)))));
-  } catch { nums.textContent = 'tap to load'; }
+  } catch { clearInterval(timer); nums.textContent = 'tap to load'; }
 }
+$('#build').textContent = BUILD;
+$('#menu').addEventListener('click', (e) => { if (e.target.closest('a')) $('#menu').hidePopover(); });
 player('#p-bot', BOT);
 findKenny().then((a) => player('#p-kenny', a));
 // "All of poidh" needs every chain's events, so it only appears when they load.
