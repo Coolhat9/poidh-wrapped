@@ -21,14 +21,15 @@ const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener no
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson(url, tries = 3) {
+async function getJson(url, tries = 3, ms = 25000, deadline) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(25000) });
+      const signal = deadline ? AbortSignal.any([AbortSignal.timeout(ms), deadline]) : AbortSignal.timeout(ms);
+      const r = await fetch(url, { signal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return await r.json();
     } catch (e) {
-      if (i >= tries) throw e;
+      if (i >= tries || deadline?.aborted) throw e;
       await sleep(900 * i);
     }
   }
@@ -43,12 +44,14 @@ function chainEvents(chainId) {
   }
   return chainCache.get(chainId);
 }
+// Onchain history only sharpens dates, so it gets a few seconds and no more.
 async function loadLogs(chainId) {
   const c = CHAINS[chainId];
+  const deadline = AbortSignal.timeout(7000);
   const seen = new Map();
   let from = 0;
   for (let page = 0; page < 60; page++) {
-    const j = await getJson(`${c.explorer}/api?module=logs&action=getLogs&fromBlock=${from}&toBlock=latest&address=${c.contract}`);
+    const j = await getJson(`${c.explorer}/api?module=logs&action=getLogs&fromBlock=${from}&toBlock=latest&address=${c.contract}`, 1, 7000, deadline);
     if (!Array.isArray(j.result) || (j.status !== '1' && !/no (logs|records)/i.test(j.message || ''))) throw new Error(j.message || 'log query failed');
     for (const l of j.result) seen.set(`${l.transactionHash}:${l.logIndex}`, l);
     if (j.result.length < 1000) return [...seen.values()].map((l) => decodeLog(l, chainId)).filter(Boolean);
@@ -69,34 +72,45 @@ async function allEvents() {
 async function resolve(input) {
   const q = input.trim().toLowerCase();
   if (/^0x[0-9a-f]{40}$/.test(q)) {
-    const r = await getJson(`https://api.ensideas.com/ens/resolve/${q}`, 1).catch(() => null);
+    const r = await getJson(`https://api.ensideas.com/ens/resolve/${q}`, 1, 3500).catch(() => null);
     return { address: q, name: r?.name || short(q) };
   }
   if (!q.includes('.')) throw new Error('Enter a 0x address or an ENS name such as name.eth.');
   for (const base of ['https://api.ensideas.com/ens/resolve/', 'https://api.ensdata.net/']) {
-    const r = await getJson(base + encodeURIComponent(q), 1).catch(() => null);
+    const r = await getJson(base + encodeURIComponent(q), 1, 9000).catch(() => null);
     if (/^0x[0-9a-fA-F]{40}$/.test(r?.address || '')) return { address: r.address.toLowerCase(), name: q };
   }
   throw new Error(`Couldn't resolve ${q}. Try the 0x address.`);
 }
 
+const accounts = new Map();
+function accountOf(address) {
+  if (!accounts.has(address)) {
+    accounts.set(address, getJson(`https://poidh.xyz/account/${address}/data`, 2, 40000).catch((e) => {
+      accounts.delete(address);
+      throw new Error(`poidh didn't answer (${e.message}). Try again in a minute.`);
+    }));
+  }
+  return accounts.get(address);
+}
+
 async function loadWrap(input) {
   const who = await resolve(input);
-  const [account, chain] = await Promise.all([
-    getJson(`https://poidh.xyz/account/${who.address}/data`).catch(() => { throw new Error("poidh didn't answer. Try again in a minute."); }),
-    allEvents(),
-  ]);
+  const [account, chain] = await Promise.all([accountOf(who.address), allEvents()]);
   const wrap = buildWrap(who.address, account, chain.events, chain.covered);
   const need = wrap.won.filter((w) => w.payout === null);
   if (need.length) {
     const amounts = new Map();
     await Promise.all(need.map(async (w) => {
-      const b = await getJson(`${w.bountyUrl}/data`, 2).catch(() => null);
+      const b = await getJson(`${w.bountyUrl}/data`, 2, 12000).catch(() => null);
       if (b?.amount) amounts.set(`${w.chainId}:${w.bountyId}`, b.amount);
     }));
     applyAmounts(wrap, amounts);
   }
-  for (const n of chain.missing) wrap.approx.add(`${n} onchain history didn't load, so its dates and amounts are estimates`);
+  if (chain.missing.length) {
+    const lost = [...wrap.approx].filter((t) => t.startsWith('Some payouts'));
+    wrap.approx = new Set([`Amounts are from poidh's records. Contract events for ${chain.missing.join(', ')} didn't load, so those dates follow when the bounty or claim was created`, ...lost]);
+  }
   wrap.name = who.name;
   wrap.image = await bestProof(wrap);
   return wrap;
@@ -144,67 +158,81 @@ function fit(ctx, text, max) {
 function drawCard(w, W, H) {
   const c = el('canvas', { width: W, height: H });
   const x = c.getContext('2d');
-  const F = (size, weight = 600, tight = 0) => { x.font = `${weight} ${size}px Inter, system-ui, sans-serif`; x.letterSpacing = `${-size * tight}px`; };
-  const bg = x.createLinearGradient(0, 0, 0, H);
-  for (const [at, col] of [[0, '#081220'], [0.16, '#0D1B2E'], [0.3, '#132B47'], [0.46, '#2A81D5'], [0.57, '#D1ECFF'], [0.64, '#ffffff'], [1, '#ffffff']]) bg.addColorStop(at, col);
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const px = (s) => { x.font = `${s}px Pixel, monospace`; };
+  const mono = (s, weight = 400) => { x.font = `${weight} ${s}px Mono, monospace`; };
+  const box = (bx, by, bw, bh, fill, stroke) => {
+    x.fillStyle = '#00000059'; x.beginPath(); x.roundRect(bx + 8, by + 8, bw, bh, 20); x.fill();
+    x.fillStyle = fill; x.beginPath(); x.roundRect(bx, by, bw, bh, 20); x.fill();
+    x.strokeStyle = stroke; x.lineWidth = 3; x.stroke();
+  };
+  x.fillStyle = '#0D1B2E'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#D1ECFF0f';
+  for (let i = 0; i < W; i += 40) x.fillRect(i, 0, 1, H);
+  for (let i = 0; i < H; i += 40) x.fillRect(0, i, W, 1);
 
-  const P = 64, hasImg = !!w.image, side = hasImg ? Math.round(W * 0.27) : 0;
-  const left = W - P * 2 - (hasImg ? side + 40 : 0);
-  x.textBaseline = 'alphabetic';
-  x.fillStyle = '#fff'; F(28, 700, 0.03); x.fillText('poidh', P, P + 10);
-  const mark = x.measureText('poidh').width;
-  x.fillStyle = '#F15E5F'; x.fillText('.', P + mark, P + 10);
-  const dot = x.measureText('.').width;
-  x.fillStyle = '#fff'; x.fillText('wrapped 2026', P + mark + dot, P + 10);
-  F(H * 0.12, 600, 0.05); x.fillText(fit(x, w.name, left), P, H * 0.25);
-  x.fillStyle = '#ffffffa6'; F(H * 0.072, 600, 0.045); x.fillText(fit(x, w.persona[0], left), P, H * 0.34);
-  x.fillStyle = '#ffffffd9'; F(24, 500); x.fillText(fit(x, w.persona[1], left), P, H * 0.34 + 42);
+  const P = 60, side = w.image ? Math.round(W * 0.28) : 0;
+  const left = W - P * 2 - (side ? side + 48 : 0);
+  x.fillStyle = '#fff'; px(45); x.fillText('poidh wrapped', P, P + 30);
+  const tw = x.measureText('poidh wrapped ').width;
+  x.fillStyle = '#F15E5F'; x.fillText('2026', P + tw, P + 30);
+  x.fillStyle = '#fff'; px(H >= 850 ? 108 : 90); x.fillText(fit(x, w.name, left), P, H * 0.25);
+  mono(28, 700);
+  const tag = fit(x, w.persona[0], left - 40), tagW = x.measureText(tag).width;
+  x.fillStyle = '#FFF7E8'; x.beginPath(); x.roundRect(P, H * 0.285, tagW + 40, 48, 24); x.fill();
+  x.fillStyle = '#0D1B2E'; x.fillText(tag, P + 20, H * 0.285 + 34);
+  x.fillStyle = '#8FB3D9'; mono(23); x.fillText(fit(x, w.persona[1], left), P, H * 0.285 + 90);
 
   const stats = [
-    ['Bounties posted', w.created.length], ['Bounties funded', w.funded.length], ['ETH put in', fmtEth(w.contributed)],
-    ['Claims submitted', w.submitted.length], ['Claims won', w.won.length], ['ETH earned', fmtEth(w.earned)],
+    ['bounties posted', w.created.length], ['bounties funded', w.funded.length], ['ETH put in', fmtEth(w.contributed)],
+    ['claims sent', w.submitted.length], ['claims won', w.won.length], ['ETH earned', fmtEth(w.earned)],
   ];
-  const top = H * 0.615, rh = (H - top - 100) / 2, cw = left / 3;
+  const top = H * 0.48, gap = 20, cw = (left - gap * 2) / 3, ch = (H - top - 100 - gap) / 2;
   stats.forEach(([label, val], i) => {
-    const sx = P + (i % 3) * cw, sy = top + Math.floor(i / 3) * rh;
-    x.fillStyle = '#132B4733'; x.fillRect(sx, sy, cw - 20, 2);
-    x.fillStyle = i === 5 ? '#F15E5F' : '#0D1B2E'; F(Math.min(76, rh * 0.52), 500, 0.055); x.fillText(fit(x, String(val), cw - 24), sx, sy + rh * 0.62);
-    x.fillStyle = '#6b798c'; F(19, 500); x.fillText(label, sx, sy + rh * 0.62 + 32);
+    const sx = P + (i % 3) * (cw + gap), sy = top + Math.floor(i / 3) * (ch + gap);
+    box(sx, sy, cw, ch, i === 5 ? '#F15E5F' : '#132B47', '#D1ECFF');
+    x.fillStyle = '#fff'; px(72); x.fillText(fit(x, String(val), cw - 36), sx + 20, sy + ch * 0.58);
+    x.fillStyle = '#D1ECFF'; mono(19); x.fillText(fit(x, label, cw - 36), sx + 20, sy + ch - 22);
   });
 
-  if (hasImg) {
+  if (w.image) {
     const { img, item } = w.image;
-    const bx = W - P - side, by = P - 20, bh = H - by - 96;
-    x.save(); x.beginPath(); x.roundRect(bx, by, side, bh, 22); x.clip();
-    const s = Math.max(side / img.width, bh / img.height);
-    x.drawImage(img, bx + (side - img.width * s) / 2, by + (bh - img.height * s) / 2, img.width * s, img.height * s);
-    const g = x.createLinearGradient(0, by + bh - 170, 0, by + bh);
-    g.addColorStop(0, '#08122000'); g.addColorStop(1, '#081220ee');
-    x.fillStyle = g; x.fillRect(bx, by + bh - 170, side, 170);
-    x.fillStyle = '#D1ECFF'; F(17, 600); x.fillText(item.wonAt ? 'BEST WINNING PROOF' : 'PROOF OF THE YEAR', bx + 22, by + bh - 52);
-    x.fillStyle = '#fff'; F(24, 600, 0.02); x.fillText(fit(x, item.title || '', side - 44), bx + 22, by + bh - 20);
+    const pw = side, ph = Math.min(H - 230, pw * 1.3);
+    x.save();
+    x.translate(W - P - pw / 2, H / 2 - 20); x.rotate(0.035);
+    x.fillStyle = '#00000066'; x.fillRect(-pw / 2 + 12, -ph / 2 + 12, pw, ph);
+    x.fillStyle = '#FFF7E8'; x.fillRect(-pw / 2, -ph / 2, pw, ph);
+    const iw = pw - 36, ih = ph - 130, ix = -pw / 2 + 18, iy = -ph / 2 + 18;
+    x.save(); x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
+    const s = Math.max(iw / img.width, ih / img.height);
+    x.drawImage(img, ix + (iw - img.width * s) / 2, iy + (ih - img.height * s) / 2, img.width * s, img.height * s);
+    x.restore();
+    x.fillStyle = '#F15E5F'; mono(17, 700); x.fillText(item.wonAt ? 'BEST WINNING PROOF' : 'PROOF OF THE YEAR', ix, iy + ih + 38);
+    x.fillStyle = '#0D1B2E'; mono(22, 700); x.fillText(fit(x, item.title || '', iw), ix, iy + ih + 74);
     x.restore();
   }
-  x.fillStyle = '#0D1B2E'; F(22, 600);
-  const extra = [w.busiest && `Busiest month: ${w.busiest.month}`, w.favorite && `Favorite: ${w.favorite}`].filter(Boolean).join('   /   ');
-  x.fillText(fit(x, extra || "Pics or it didn't happen.", W * 0.56), P, H - 36);
-  x.textAlign = 'right'; x.fillStyle = '#6b798c'; F(20, 500);
-  x.fillText(fit(x, SITE.replace(/^https?:\/\//, ''), W * 0.36), W - P, H - 36);
+  x.fillStyle = '#D1ECFF'; mono(21);
+  const extra = [w.busiest && `busiest: ${w.busiest.month}`, w.favorite && `favorite: ${w.favorite}`].filter(Boolean).join('  /  ');
+  x.fillText(fit(x, extra || "pics or it didn't happen", W * 0.55), P, H - 36);
+  x.textAlign = 'right'; x.fillStyle = '#8FB3D9'; mono(19);
+  x.fillText(fit(x, SITE.replace(/^https?:\/\//, ''), W * 0.38), W - P, H - 36);
   return c;
 }
 
 /* ---------- views ---------- */
-const stat = (v, l) => el('div', { class: 'fig' }, el('b', {}, String(v)), el('span', {}, l));
+function stat(v, l, listId) {
+  const open = () => { const d = document.getElementById(listId); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } };
+  return el(listId ? 'button' : 'div', { class: 'box fig', type: listId ? 'button' : null, onclick: listId ? open : null },
+    el('b', {}, String(v)), el('span', {}, l), listId ? el('i', {}, 'see them ↓') : null);
+}
 const moves = (n) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 const block = (...kids) => el('section', { class: 'block wrap' }, ...kids);
 const heading = (a, b) => el('h2', {}, `${a} `, el('span', { class: 'dim' }, b));
 const who = (name, title, sub, ...more) => block(el('div', { class: 'who' }, el('h2', {}, name), el('p', { class: 'persona' }, title), el('p', { class: 'dim' }, sub), ...more));
 
-function listOf(title, items, render) {
+function listOf(title, items, render, id) {
   if (!items.length) return null;
   const sorted = [...items].sort((a, b) => (b.wonAt ?? b.time) - (a.wonAt ?? a.time));
-  return el('details', {}, el('summary', {}, `${title} (${items.length})`), el('ul', {}, sorted.map((i) => el('li', {}, render(i)))));
+  return el('details', { id }, el('summary', {}, `${title} (${items.length})`), el('ul', {}, sorted.map((i) => el('li', {}, render(i)))));
 }
 const chainTag = (i) => el('small', {}, ` · ${CHAINS[i.chainId].name}`);
 
@@ -218,7 +246,7 @@ function cardPanel(w) {
     holder.replaceChildren(canvas);
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.textContent === k);
   };
-  const tabs = el('div', { class: 'row' }, Object.keys(sizes).map((k) => el('button', { class: 'ghost', onclick: () => show(k) }, k)));
+  const tabs = el('div', { class: 'row' }, Object.keys(sizes).map((k) => el('button', { onclick: () => show(k) }, k)));
   const file = () => new Promise((r) => canvas.toBlob((b) => r(new File([b], 'poidh-wrapped-2026.png', { type: 'image/png' })), 'image/png'));
   const url = `${SITE}?w=${w.address}`;
   const text = `My poidh Wrapped 2026: ${w.persona[0]}. ${w.submitted.length} claims, ${w.won.length} wins, ${fmtEth(w.earned)} ETH earned. Get yours:`;
@@ -228,7 +256,7 @@ function cardPanel(w) {
       const a = el('a', { href: URL.createObjectURL(f), download: f.name });
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } }, 'Save image'),
-    el('button', { class: 'ghost', onclick: async () => {
+    el('button', { onclick: async () => {
       const f = await file();
       if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text: `${text} ${url}` }).catch(() => {});
       else msg.textContent = 'Image sharing is not supported here. Save the image and attach it to your post.';
@@ -237,9 +265,9 @@ function cardPanel(w) {
     link(`https://farcaster.xyz/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(url)}`, 'Cast it →'));
   // Draw at once, then redraw when Inter has arrived.
   show('X (16:9)');
-  document.fonts?.load('600 40px Inter').then(() => show('X (16:9)')).catch(() => {});
-  return el('section', { class: 'dark' }, el('div', { class: 'wrap' }, heading('Show the', 'proof.'), tabs, el('div', { class: 'row' }), holder, actions, msg,
-    el('p', { class: 'dim' }, 'Post links open with your wrap. Attach the saved image so it shows in the post.')));
+  Promise.all(['40px Pixel', '20px Mono', '700 20px Mono'].map((f) => document.fonts.load(f))).then(() => show('X (16:9)')).catch(() => {});
+  return block(heading('Post the', 'proof'), el('div', { class: 'box share' }, tabs, holder, actions, msg,
+    el('p', { class: 'note' }, 'Post links open with your wrap. Attach the saved image so it shows in the post.')));
 }
 
 function slidesFor(w) {
@@ -267,11 +295,11 @@ function story(w) {
     if (i >= slides.length) return close();
     const s = slides[i];
     box.dataset.tone = i % 4;
-    box.replaceChildren(
+    box.replaceChildren(el('div', { class: 'phone' },
       el('div', { class: 'bars' }, slides.map((_, n) => el('i', { class: n <= i ? 'on' : null }))),
       el('button', { class: 'x', 'aria-label': 'Close', onclick: (e) => { e.stopPropagation(); close(); } }, '✕'),
       el('div', { class: 'slide' }, el('p', { class: 'kicker' }, s.kicker), el('p', { class: 'big' }, String(s.big)),
-        s.extra ? el('img', { src: s.extra, alt: s.sub || 'Proof image' }) : null, el('p', { class: 'sub' }, s.sub || '')));
+        s.extra ? el('img', { src: s.extra, alt: s.sub || 'Proof image' }) : null, el('p', { class: 'sub' }, s.sub || ''))));
   };
   const keys = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight' || e.key === ' ') go(1); if (e.key === 'ArrowLeft') go(-1); };
   box.onclick = (e) => go(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
@@ -291,7 +319,7 @@ function wrapView(w) {
   const max = Math.max(...w.months, 1);
   const tiles = [
     w.image && el('div', { class: 'tile photo' }, el('img', { src: w.image.img.src, alt: w.image.item.title || 'Proof image' }),
-      el('div', {}, el('span', { class: 'label' }, w.image.item.wonAt ? 'Best winning proof' : 'Proof of the year'), el('strong', {}, link(w.image.item.url, w.image.item.title || 'View claim')))),
+      el('div', {}, el('span', { class: 'label' }, w.image.item.wonAt ? 'Best winning proof' : 'Proof of the year'), el('br'), link(w.image.item.url, w.image.item.title || 'View claim'))),
     w.biggestWin && tile('red', 'Biggest win', `${fmtEth(w.biggestWin.payout ?? 0n)} ETH`, to(w.biggestWin)),
     w.biggestBounty && tile('blue', 'Biggest bet', `${fmtEth(w.biggestBounty.put)} ETH`, to(w.biggestBounty)),
     w.busiest && tile('', 'Busiest month', w.busiest.month, el('small', {}, moves(w.busiest.count))),
@@ -303,18 +331,18 @@ function wrapView(w) {
   if (tiles.filter((t) => !t.classList.contains('photo')).length % 2) tiles.at(-1).setAttribute('style', 'grid-column:1/-1');
   return el('div', {},
     who(w.name, w.persona[0], w.persona[1], el('button', { onclick: () => story(w) }, '▶ Play my story'),
-      el('div', { class: 'figures' }, stat(w.created.length, 'Bounties created'), stat(w.funded.length, 'Bounties funded'),
-        stat(w.submitted.length, 'Claims submitted'), stat(w.won.length, 'Claims won'),
-        stat(fmtEth(w.contributed), 'ETH contributed'), stat(fmtEth(w.earned), 'ETH earned')), notes),
+      el('div', { class: 'figures' }, stat(w.created.length, 'bounties created', w.created.length && 'l-created'), stat(w.funded.length, 'bounties funded', w.funded.length && 'l-funded'),
+        stat(w.submitted.length, 'claims submitted', w.submitted.length && 'l-sent'), stat(w.won.length, 'claims won', w.won.length && 'l-won'),
+        stat(fmtEth(w.contributed), 'ETH contributed', w.funded.length && 'l-funded'), stat(fmtEth(w.earned), 'ETH earned', w.won.length && 'l-won')), notes),
     block(heading('Moments that', 'stood out.'), el('div', { class: 'bento' }, tiles),
       el('div', { class: 'months', role: 'img', 'aria-label': 'Activity by month: ' + w.months.map((n, i) => `${monthName(i)} ${n}`).join(', ') },
         w.months.map((n, i) => el('div', {}, el('i', { style: `height:${(n / max) * 100}%` }), el('small', {}, monthName(i)[0]))))),
     cardPanel(w),
     block(heading('Every bounty', 'and claim.'),
-      listOf('Bounties created', w.created, (b) => [link(b.url, b.title), chainTag(b), b.cancelled ? el('small', {}, ' · cancelled') : null]),
-      listOf('Bounties funded', w.funded, (b) => [link(b.url, b.title), el('small', {}, ` · ${fmtEth(b.put)} ETH`), chainTag(b)]),
-      listOf('Claims submitted', w.submitted, (c) => [link(c.url, c.title || 'Claim'), ' on ', link(c.bountyUrl, c.bountyTitle), chainTag(c)]),
-      listOf('Claims won', w.won, (c) => [link(c.url, c.title || 'Claim'), ' on ', link(c.bountyUrl, c.bountyTitle), el('small', {}, c.payout !== null ? ` · ${fmtEth(c.payout)} ETH` : ''), chainTag(c)])));
+      listOf('Bounties created', w.created, (b) => [link(b.url, b.title), chainTag(b), b.cancelled ? el('small', {}, ' · cancelled') : null], 'l-created'),
+      listOf('Bounties funded', w.funded, (b) => [link(b.url, b.title), el('small', {}, ` · ${fmtEth(b.put)} ETH`), chainTag(b)], 'l-funded'),
+      listOf('Claims submitted', w.submitted, (c) => [link(c.url, c.title || 'Claim'), ' on ', link(c.bountyUrl, c.bountyTitle), chainTag(c)], 'l-sent'),
+      listOf('Claims won', w.won, (c) => [link(c.url, c.title || 'Claim'), ' on ', link(c.bountyUrl, c.bountyTitle), el('small', {}, c.payout !== null ? ` · ${fmtEth(c.payout)} ETH` : ''), chainTag(c)], 'l-won')));
 }
 
 function compareView(a, b) {
@@ -395,6 +423,43 @@ async function bountyLink() {
   if (url) $('#bounty').href = url;
 }
 bountyLink();
+
+const BOT = '0x4200ac338555e25b20c8fe82ac02a5c8d4e5a5b4';
+const isKenny = (a) => /^0x10fc964e[0-9a-f]{28}96a8$/i.test(a || '');
+// Kenny's full address is looked up live and must match both known ends.
+async function findKenny() {
+  const sources = [
+    ['https://poidh.xyz/bounties/data?limit=100', (j) => j.items?.map((x) => x.issuer).find(isKenny)],
+    ['https://api.farcaster.xyz/fc/primary-address?fid=2210&protocol=ethereum', (j) => j.result?.address?.address],
+    ['https://api.web3.bio/profile/farcaster/kenny', (j) => j.address],
+  ];
+  for (const [url, pick] of sources) {
+    const found = await getJson(url, 1, 12000).then(pick).catch(() => null);
+    if (isKenny(found)) return found.toLowerCase();
+  }
+  return null;
+}
+async function player(id, address) {
+  const card = $(id), nums = card.querySelector('.nums');
+  if (!address) {
+    nums.textContent = 'lookup failed, tap to retry';
+    card.disabled = false;
+    card.onclick = () => { card.disabled = true; nums.textContent = 'finding wallet…'; findKenny().then((a) => player(id, a)); };
+    return;
+  }
+  card.disabled = false;
+  card.onclick = () => { $('#a').value = address; $('#b').value = ''; wrapFor(address, ''); };
+  nums.textContent = 'loading…';
+  try {
+    const w = buildWrap(address, await accountOf(address), [], new Set());
+    nums.replaceChildren(...[['posted', w.created.length], ['claims', w.submitted.length], ['ETH in', fmtEth(w.contributed)]]
+      .map(([l, v]) => el('span', {}, l, el('b', {}, String(v)))));
+  } catch { nums.textContent = 'tap to load'; }
+}
+player('#p-bot', BOT);
+findKenny().then((a) => player('#p-kenny', a));
+// "All of poidh" needs every chain's events, so it only appears when they load.
+allEvents().then((r) => { if (!r.missing.length) $('#all').hidden = false; });
 
 const q = new URLSearchParams(location.search);
 if (q.has('all')) $('#all').click();

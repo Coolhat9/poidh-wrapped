@@ -5,8 +5,8 @@ A free, read-only year in review for any wallet or ENS name on poidh, built for 
 Static files, no build step, no backend, no wallet code.
 
 ## Data
-- **Records and links:** `poidh.xyz/account/[address]/data` (and `/[chain]/bounty/[id]/data` as a payout fallback).
-- **Dates and amounts:** events from the poidh v3 contracts on Ethereum, Arbitrum and Base, via Blockscout's public `getLogs` API.
+- **Records, links and amounts:** `poidh.xyz/account/[address]/data`, and `/[chain]/bounty/[id]/data` for payout amounts.
+- **Exact dates (when available):** poidh v3 contract events via Blockscout, given 7 seconds. Blockscout is retiring keyless access, so without them contributions and wins are dated by when the bounty or claim was created, and the page says so.
 - **ENS:** api.ensideas.com, with api.ensdata.net as fallback.
 
 ## Counting rules (UTC year 2026)
@@ -21,7 +21,7 @@ Static files, no build step, no backend, no wallet code.
 
 Where there is no v3 event (older v2 records, or an explorer outage) the app estimates from poidh's JSON and says so on screen.
 
-"All of poidh" is counted from v3 contract events only.
+"All of poidh" is counted from v3 contract events and is shown only when they load.
 
 ## Run
 `python3 -m http.server` then open http://localhost:8000. Tests: `npm test`.
@@ -31,4 +31,4 @@ Push these files to the root of a repo, then Settings > Pages > Deploy from a br
 If your URL differs from `coolhat9.github.io/poidh-wrapped`, update the `og:` tags and source link in `index.html`.
 Set `BOUNTY_URL` in `app.js` to the bounty's page.
 
-MIT licensed. Inter (`inter.woff2`) is by the Inter project authors under the SIL Open Font License 1.1.
+MIT licensed. Fonts: Pixeloid Sans by GGBotNet and Geist Mono by Vercel, both under the SIL Open Font License 1.1.

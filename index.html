@@ -17,142 +17,139 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://coolhat9.github.io/poidh-wrapped/og.png">
 <style>
-@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(inter.woff2) format('woff2')}
-:root{--ink:#0D1B2E;--navy:#132B47;--blue:#2A81D5;--red:#F15E5F;--ice:#D1ECFF;--grey:#8a97a8;--line:#132b471f}
+@font-face{font-family:Pixel;font-display:swap;src:url(pixel.ttf) format('truetype')}
+@font-face{font-family:Mono;font-weight:400;font-display:swap;src:url(mono.woff2) format('woff2')}
+@font-face{font-family:Mono;font-weight:700;font-display:swap;src:url(mono-bold.woff2) format('woff2')}
+:root{--bg:#0D1B2E;--panel:#132B47;--blue:#2A81D5;--red:#F15E5F;--ice:#D1ECFF;--paper:#FFF7E8;--dim:#8FB3D9;--line:#D1ECFF2e}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
-a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3,p{margin:0}
-.dim{color:var(--grey)}
-.label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.hero{color:#fff;background:linear-gradient(180deg,#081220 0%,var(--ink) 14%,var(--navy) 34%,var(--blue) 62%,var(--ice) 84%,#fff 100%);padding-bottom:40px}
-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:22px;font-size:.82rem}
-nav b{font-size:1rem;letter-spacing:-.03em}nav b i{font-style:normal;color:var(--red)}
-nav a{text-decoration:none;margin-left:16px}
-.title{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin:64px 0 28px}
-h1{font-size:clamp(3.4rem,13vw,7.6rem);line-height:.9;letter-spacing:-.06em;font-weight:600}
-h1 span{display:block}h1 span.f{color:#0D1B2E}
-.aside{font-size:.85rem;max-width:230px;color:#ffffffb3}
-form{max-width:600px;background:#fff;border-radius:22px;padding:8px;box-shadow:0 24px 60px #0d1b2e55;color:var(--ink)}
-input{display:block;width:100%;border:0;background:transparent;font:inherit;font-size:16px;padding:14px 14px;color:var(--ink);border-radius:12px}
-input+input{border-top:1px solid var(--line);border-radius:0;font-size:16px}
-input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-button{font:inherit;font-weight:600;font-size:.9rem;border:1px solid transparent;border-radius:999px;padding:11px 20px;background:var(--ink);color:#fff;cursor:pointer}
-button.red{background:var(--red)}
-button.ghost{background:transparent;color:inherit;border-color:currentColor}
-button[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-form .row{padding:6px 4px 2px}form .ghost{border-color:var(--line)}
-.safe{font-size:.78rem;margin-top:14px;max-width:560px;color:#fff;text-shadow:0 1px 8px #132b47aa}
-.strip{display:flex;justify-content:center;gap:8px;margin-top:56px}
-.strip div{width:clamp(88px,22vw,150px);aspect-ratio:8/5;border-radius:10px;display:flex;align-items:flex-end;padding:10px;font-weight:700;letter-spacing:-.04em;line-height:1;color:#fff;font-size:clamp(.9rem,3.4vw,1.35rem)}
-.strip div:nth-child(1){background:var(--ink)}.strip div:nth-child(2){background:var(--red)}.strip div:nth-child(3){background:var(--blue)}
-.has-results .intro,.has-results .strip,.has-results .title,.has-results .safe{display:none}
-.has-results form{margin-top:24px}
-#status{text-align:center;padding:22px 18px 0;font-weight:600;scroll-margin-top:12px}#status:empty{padding:0}
-.statement{padding-top:72px;font-size:clamp(1.9rem,6vw,3.4rem);line-height:1.04;letter-spacing:-.045em;font-weight:500;max-width:820px}
-.services{margin:52px 0 0;padding:0;list-style:none}
-.services li{display:grid;grid-template-columns:44px 1fr 1fr;gap:14px;padding:26px 8px;border-top:1px solid var(--line);align-items:center}
-.services li:hover{background:#f4faff}
-.services small{color:var(--grey)}.services b{font-size:1.25rem;letter-spacing:-.03em;font-weight:600}.services p{font-size:.85rem;color:var(--grey)}
-.block{padding-top:72px}
-h2{font-size:clamp(1.9rem,6vw,3.2rem);line-height:1;letter-spacing:-.05em;font-weight:600;overflow-wrap:anywhere;margin-bottom:22px}
-.who h2{font-size:clamp(2.6rem,10vw,5.6rem);margin-bottom:0}
-.persona{font-size:clamp(1.9rem,7vw,3.6rem);letter-spacing:-.05em;font-weight:600;color:var(--red);line-height:1.05}
-.who .dim{margin:6px 0 18px}
-.figures{display:grid;grid-template-columns:repeat(3,1fr);margin-top:40px;border-top:1px solid var(--ink)}
-.fig{padding:22px 8px 26px;border-bottom:1px solid var(--line)}
-.fig b{display:block;font-size:clamp(2.2rem,8vw,4.6rem);line-height:1;letter-spacing:-.06em;font-weight:500;overflow-wrap:anywhere}
-.fig span{display:block;margin-top:8px;font-size:.75rem;color:var(--grey)}
-.note{margin-top:20px;border-left:3px solid var(--red);padding:4px 0 4px 14px;font-size:.85rem}
-.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.tile{border-radius:14px;padding:18px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;color:#fff;background:var(--navy);min-width:0}
-.tile.red{background:var(--red)}.tile.blue{background:var(--blue)}.tile.ice{background:var(--ice);color:var(--ink)}
-.tile strong{font-size:clamp(1.4rem,5vw,2.4rem);line-height:1.05;letter-spacing:-.045em;font-weight:600;overflow-wrap:anywhere}
-.tile a,.tile small{font-size:.85rem}
-.tile.photo{grid-column:1/-1;min-height:340px;background:var(--ink) center/cover;position:relative;justify-content:flex-end;overflow:hidden;padding:0}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.photo div{position:relative;padding:60px 18px 18px;background:linear-gradient(transparent,#081220e6)}
-.photo strong{display:block;margin-top:4px}
-.months{display:flex;gap:6px;height:140px;margin-top:40px}
-.months div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
-.months i{width:100%;background:linear-gradient(var(--blue),var(--navy));border-radius:6px 6px 0 0;min-height:2px}
-.months small{color:var(--grey);font-size:.7rem}
-.dark{margin-top:80px;padding:56px 0;background:var(--ink);color:#fff}
-.dark .row{margin:14px 0}.dark a{font-weight:600}
-.card canvas{display:block;width:100%;height:auto;border-radius:14px}
-details{border-top:1px solid var(--line);padding:18px 4px}
-summary{cursor:pointer;font-weight:600;font-size:1.05rem;letter-spacing:-.02em}
-details ul{list-style:none;margin:14px 0 0;padding:0}details li{padding:9px 0;font-size:.9rem;border-top:1px solid var(--line)}
-details p{font-size:.88rem;color:#ffffffb3;margin-top:10px}
-small{color:var(--grey)}.tile small{color:inherit;opacity:.8}
+body{margin:0;color:#fff;font:14px/1.6 Mono,ui-monospace,monospace;background-color:var(--bg);background-image:linear-gradient(#D1ECFF0a 1px,transparent 1px),linear-gradient(90deg,#D1ECFF0a 1px,transparent 1px);background-size:28px 28px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+a{color:var(--ice);text-underline-offset:3px;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}h1,h2,.px{font-family:Pixel,Mono,monospace;font-weight:400}
+.dim{color:var(--dim)}small{color:var(--dim)}
+.label{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:18px;font-size:.78rem}
+nav b{font-family:Pixel;font-weight:400;font-size:18px}nav b i{font-style:normal;color:var(--red)}nav a{margin-left:14px;text-decoration:none}
+.title{padding:44px 0 24px;text-align:center}
+h1{font-size:clamp(45px,13vw,108px);line-height:1}h1 em{display:block;font-style:normal;color:var(--red);text-shadow:5px 5px 0 #00000066}
+.title p{margin-top:16px;color:var(--ice)}
+.box{background:var(--panel);border:2px solid var(--ice);border-radius:18px;box-shadow:7px 7px 0 #00000059}
+form{max-width:580px;margin:0 auto;padding:14px}
+input{display:block;width:100%;background:var(--bg);border:2px solid var(--line);border-radius:12px;color:#fff;font:16px Mono,monospace;padding:13px;margin-bottom:8px}
+input:focus{border-color:var(--blue);outline:none}
+button{font:700 .85rem Mono,monospace;border:2px solid var(--ice);border-radius:999px;padding:11px 18px;background:transparent;color:#fff;cursor:pointer}
+button.red{background:var(--red);border-color:var(--red)}
+button[aria-pressed=true]{background:var(--ice);color:var(--bg)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.safe{text-align:center;font-size:.74rem;color:var(--dim);max-width:520px;margin:18px auto 0}
+.has-results .intro,.has-results .title,.has-results .safe{display:none}.has-results form{margin-top:22px}
+#status{text-align:center;padding:24px 18px 0;scroll-margin-top:10px}#status:empty{padding:0}
+.sect{padding-top:52px}
+h2{font-size:clamp(27px,7vw,45px);line-height:1.15;text-align:center;margin-bottom:22px;overflow-wrap:anywhere}
+h2 .dim{color:var(--red)}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.player{display:block;width:100%;text-align:left;border-radius:22px;padding:16px;font:14px Mono,monospace;transition:transform .15s}
+.player:hover{transform:translateY(-4px)}.player:disabled{opacity:.6;cursor:default}
+.player:nth-child(1){background:var(--blue);rotate:-1.5deg}.player:nth-child(2){background:var(--red);border-color:var(--ice);rotate:1.5deg}
+.player strong{display:block;font:400 clamp(27px,7vw,36px)/1.1 Pixel,Mono,monospace;margin:4px 0;overflow-wrap:anywhere}
+.player .nums{display:grid;gap:6px;margin:14px 0}
+.player .nums span{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #ffffff66;font-size:.72rem}
+.player .nums b{font-size:1rem}
+.player .go{font-weight:700;font-size:.78rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px;padding:0;list-style:none}
+.chips li{border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.74rem;color:var(--ice)}
+.who{text-align:center;padding:26px 16px}
+.who h2{margin-bottom:8px}
+.persona{display:inline-block;background:var(--paper);color:var(--bg);font-weight:700;border-radius:999px;padding:4px 16px}
+.who .dim{margin:10px 0 16px}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.fig{display:block;width:100%;text-align:left;font:14px Mono,monospace;border-radius:16px;padding:14px;min-width:0;cursor:default}
+button.fig{cursor:pointer}
+.fig b{display:block;font:400 clamp(27px,8vw,54px)/1.1 Pixel,Mono,monospace;overflow-wrap:anywhere}
+.fig span{display:block;font-size:.7rem;color:var(--ice)}
+.fig i{display:block;font-style:normal;font-size:.66rem;color:var(--red);margin-top:6px;font-weight:700}
+.fig:last-child{background:var(--red);border-color:var(--ice)}.fig:last-child i{color:#fff}
+.note{margin:18px auto 0;max-width:640px;font-size:.72rem;color:var(--dim);text-align:center}
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.tile{border:2px solid var(--line);border-radius:18px;padding:15px;min-height:160px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:var(--panel);min-width:0}
+.tile.red{background:var(--red);border-color:var(--ice)}.tile.blue{background:var(--blue);border-color:var(--ice)}.tile.ice{background:var(--ice);color:var(--bg)}
+.tile.ice a{color:var(--bg)}.tile.red a,.tile.blue a{color:#fff}
+.tile strong{font:400 clamp(22px,5.8vw,36px)/1.15 Pixel,Mono,monospace;overflow-wrap:anywhere}
+.tile .label,.tile small{color:inherit;opacity:.85}.tile a,.tile small{font-size:.75rem}
+.tile.photo{grid-column:1/-1;justify-self:center;width:min(100%,460px);background:var(--paper);color:var(--bg);border:0;border-radius:6px;padding:12px 12px 14px;rotate:-1.5deg;box-shadow:8px 8px 0 #00000059;margin-bottom:8px}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px}
+.photo a{color:var(--bg);font-weight:700}
+.months{display:flex;gap:5px;height:130px;margin-top:30px}
+.months div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.months i{width:100%;background:var(--blue);border:1px solid var(--ice);border-radius:5px 5px 0 0;min-height:3px}
+.share{padding:18px}
+.share .row{margin:12px 0}
+.card canvas{display:block;width:100%;height:auto;border-radius:10px}
+details{border:2px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;background:var(--panel);scroll-margin-top:12px}
+summary{cursor:pointer;font-weight:700}
+details ul{list-style:none;margin:10px 0 0;padding:0}details li{padding:8px 0;font-size:.8rem;border-top:1px dashed var(--line)}
+details p{font-size:.8rem;color:var(--ice);margin-top:8px}
 .board{list-style:none;padding:0;margin:0;counter-reset:n}
-.board li{counter-increment:n;display:flex;gap:14px;padding:15px 4px;border-top:1px solid var(--line)}
-.board li::before{content:counter(n,decimal-leading-zero);color:var(--grey);font-size:.8rem}
-.board li a{flex:1;min-width:0}
+.board li{counter-increment:n;display:flex;gap:12px;padding:12px 4px;border-top:1px dashed var(--line)}
+.board li::before{content:counter(n,decimal-leading-zero);color:var(--red)}.board li a{flex:1;min-width:0}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th,td{padding:14px 6px;border-top:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
-tr th:first-child{font-size:.75rem;color:var(--grey);font-weight:500}
-td{font-size:1.15rem;letter-spacing:-.02em}td.lead{color:var(--red);font-weight:700}
-footer{margin-top:88px;background:#050b14;color:#fff;padding:56px 0 48px}
-footer details{border-color:#ffffff1f}
-footer .end{margin-top:28px;font-size:.8rem;color:#ffffff99}
-#story{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;padding:32px 24px 56px;background:var(--ink);color:#fff;cursor:pointer;user-select:none}
-#story[data-tone="1"]{background:var(--red)}#story[data-tone="2"]{background:var(--blue)}#story[data-tone="3"]{background:linear-gradient(var(--ink),var(--navy) 40%,var(--blue))}
-.bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px}.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff44}.bars i.on{background:#fff}
-#story .x{position:absolute;top:26px;right:14px;background:#0004;padding:7px 14px}
-.slide{width:100%;max-width:760px;margin:0 auto;animation:in .45s ease-out}.kicker{font-size:1.1rem;font-weight:600;opacity:.75}
-.big{font-size:clamp(3.2rem,17vw,8rem);font-weight:600;line-height:.95;letter-spacing:-.06em;margin:8px 0 16px;overflow-wrap:anywhere}.sub{font-size:1.25rem}
-.slide img{max-width:100%;max-height:48vh;border-radius:14px;margin-bottom:14px}
-@keyframes in{from{opacity:0;transform:translateY(28px)}}
-@media (max-width:640px){.figures{grid-template-columns:repeat(2,1fr)}.services li{grid-template-columns:32px 1fr}.services p{grid-column:2}.title{margin-top:44px}.aside{display:none}nav a.opt{display:none}}
-@media (prefers-reduced-motion:reduce){.slide{animation:none}html{scroll-behavior:auto}}
-/* "in pics." is dark, so the sky turns light right behind it */
-.hero{--y:390px;background:linear-gradient(180deg,#081220 0,#132B47 calc(var(--y) - 140px),#2A81D5 calc(var(--y) - 60px),#9fd0fa calc(var(--y) - 14px),#D1ECFF calc(var(--y) + 80px),#fff 100%)}
-.safe{color:var(--navy);text-shadow:none}
-@media (max-width:640px){.hero{--y:224px}}
-.has-results .hero{background:linear-gradient(180deg,#081220,#132B47 30%,#2A81D5 62%,#D1ECFF 86%,#fff)}
+th,td{padding:12px 8px;border-top:1px dashed var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top;font-size:.82rem}
+td.lead{color:var(--red);font-weight:700}
+footer{padding:56px 0 40px}footer .end{margin-top:22px;font-size:.72rem;color:var(--dim);text-align:center}
+#story{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:14px;background:#06101ef2;cursor:pointer;user-select:none}
+.phone{position:relative;width:min(100%,400px);height:min(100%,740px);border:3px solid var(--ice);border-radius:34px;background:var(--panel);display:flex;align-items:center;padding:26px;overflow:hidden}
+#story[data-tone="1"] .phone{background:var(--red)}#story[data-tone="2"] .phone{background:var(--blue)}#story[data-tone="3"] .phone{background:var(--bg)}
+.bars{position:absolute;top:16px;left:22px;right:22px;display:flex;gap:4px}.bars i{flex:1;height:4px;border-radius:2px;background:#ffffff44}.bars i.on{background:#fff}
+.x{position:absolute;top:30px;right:16px;padding:6px 12px}
+.slide{width:100%;animation:in .4s ease-out}.kicker{font-weight:700}
+.big{font:400 clamp(45px,15vw,72px)/1.05 Pixel,Mono,monospace;margin:14px 0;overflow-wrap:anywhere}
+.slide img{width:100%;max-height:44vh;object-fit:cover;border:10px solid var(--paper);border-radius:4px;margin-bottom:14px}
+@keyframes in{from{opacity:0;transform:translateY(24px)}}
+@media (max-width:620px){.figures{grid-template-columns:repeat(2,1fr)}.players{gap:12px}.player{padding:12px}.player .nums b{font-size:.85rem}nav a.opt{display:none}}
+@media (prefers-reduced-motion:reduce){.slide{animation:none}html{scroll-behavior:auto}.player{transition:none}}
+.featured{max-width:580px;margin:0 auto}.featured .label{text-align:center;margin:0 0 12px}.featured .label:last-child{margin:18px 0 10px}
+.featured .player strong{font-size:clamp(22px,6.6vw,36px)}.featured .nums{margin:8px 0}
+.has-results .featured{display:none}
+.title{padding:28px 0 18px}h1{font-size:clamp(45px,12vw,96px)}
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <nav><b>poidh<i>.</i>wrapped</b><span><a class="opt" href="#how">How it counts</a><a href="https://poidh.xyz" target="_blank" rel="noopener">poidh.xyz →</a></span></nav>
-    <div class="title">
-      <h1><span>Your year,</span><span>proven</span><span class="f">in pics.</span></h1>
-      <p class="aside">Pics or it didn't happen. This is everything that did happen in 2026.</p>
-    </div>
-    <form id="form">
-      <input id="a" placeholder="Wallet address or ENS name" aria-label="Wallet address or ENS name" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <input id="b" placeholder="Compare with (optional)" aria-label="Second wallet to compare (optional)" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="row"><button type="submit" class="red">Unwrap my 2026 →</button><button type="button" id="all" class="ghost">All of poidh</button></div>
-    </form>
-    <p class="safe">Read-only. No sign-up, no wallet connection, nothing to sign. Never enter a seed phrase or private key.</p>
-    <div class="strip" aria-hidden="true"><div>pics</div><div>or it</div><div>didn't<br>happen</div></div>
+<header class="wrap">
+  <nav><b>poidh<i>.</i>wrapped</b><span><a class="opt" href="#how">how it counts</a><a href="https://poidh.xyz" target="_blank" rel="noopener">poidh.xyz →</a></span></nav>
+  <div class="title">
+    <h1>poidh wrapped <em>2026</em></h1>
+    <p>Pics or it didn't happen. Here's what did.</p>
   </div>
+  <div class="featured">
+    <p class="label">no typing needed, tap one</p>
+    <div class="players">
+      <button type="button" class="box player" id="p-kenny" disabled><span class="label" style="color:#fff">poidh founder</span><strong>@kenny</strong><span class="nums">finding wallet…</span><span class="go">tap to open →</span></button>
+      <button type="button" class="box player" id="p-bot" disabled><span class="label" style="color:#fff">the poidh bot</span><strong>@poidhbot</strong><span class="nums">loading…</span><span class="go">tap to open →</span></button>
+    </div>
+    <p class="label">or try any wallet</p>
+  </div>
+  <form id="form" class="box">
+    <input id="a" placeholder="0x address or name.eth" aria-label="Wallet address or ENS name" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <input id="b" placeholder="versus (optional)" aria-label="Second wallet to compare (optional)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button type="submit" class="red">Develop my year →</button><button type="button" id="all" hidden>All of poidh</button></div>
+  </form>
+  <p class="safe">Read-only. No sign-up, no wallet connection, nothing to sign. Never enter a seed phrase or private key.</p>
 </header>
 <main>
   <p id="status" role="status"></p>
   <div id="out"></div>
-  <div class="intro wrap">
-    <p class="statement">On poidh, saying it is not enough. <span class="dim">So your Wrapped is built from what you posted, funded and proved onchain.</span></p>
-    <ul class="services">
-      <li><small>01</small><b>Bounties</b><p>Every challenge you posted or put ETH behind, with a link to each.</p></li>
-      <li><small>02</small><b>Claims</b><p>What you submitted, what won, your best proof and your winning streak.</p></li>
-      <li><small>03</small><b>ETH</b><p>What you put in and what you earned on Ethereum, Arbitrum and Base.</p></li>
-    </ul>
-  </div>
+  <section class="intro wrap sect">
+    <ul class="chips"><li>Ethereum + Arbitrum + Base</li><li>links to every bounty and claim</li><li>images for X and Farcaster</li><li>story mode</li><li>head to head</li><li>open source</li></ul>
+  </section>
 </main>
-<footer id="how">
-  <div class="wrap">
-    <h2>How it <span class="dim">counts</span></h2>
-    <details><summary>Where does the data come from?</summary><p>Records come from poidh's public account JSON. Dates and amounts come from poidh contract events on Ethereum, Arbitrum and Base, read through Blockscout.</p></details>
-    <details><summary>What counts as 2026?</summary><p>January 1 to December 31, UTC.</p></details>
-    <details><summary>How is ETH counted?</summary><p>Funded covers every bounty your ETH went into, including your own, less withdrawals and cancelled bounties. Earned is the payout after poidh's fee.</p></details>
-    <p class="end">Built for the <a id="bounty" href="https://poidh.xyz" target="_blank" rel="noopener">"Build poidh Wrapped 2026" poidh bounty</a> · <a href="https://github.com/coolhat9/poidh-wrapped" target="_blank" rel="noopener">Source code</a> · Not an official poidh product.</p>
-  </div>
+<footer id="how" class="wrap">
+  <h2>How it <span class="dim">counts</span></h2>
+  <details><summary>Where does the data come from?</summary><p>Bounties, claims and amounts come from poidh's public account and bounty JSON. When contract events can be read through Blockscout, exact contribution and payout dates come from them. If not, the date the bounty or claim was created is used, and the page says so.</p></details>
+  <details><summary>What counts as 2026?</summary><p>January 1 to December 31, UTC.</p></details>
+  <details><summary>How is ETH counted?</summary><p>Funded covers every bounty your ETH is in, including your own, without cancelled ones. Earned is the payout after poidh's 2.5% fee.</p></details>
+  <p class="end">Built for the <a id="bounty" href="https://poidh.xyz" target="_blank" rel="noopener">"Build poidh Wrapped 2026" poidh bounty</a> · <a href="https://github.com/coolhat9/poidh-wrapped" target="_blank" rel="noopener">source code</a> · not an official poidh product</p>
 </footer>
 <div id="story" hidden></div>
 <script type="module" src="app.js"></script>
